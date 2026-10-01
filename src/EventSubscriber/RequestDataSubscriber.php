@@ -7,7 +7,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 class RequestDataSubscriber implements EventSubscriberInterface
 {
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return array(
             KernelEvents::CONTROLLER => 'convertJsonStringToArray',

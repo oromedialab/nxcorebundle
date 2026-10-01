@@ -11,6 +11,7 @@ use OroMediaLab\NxCoreBundle\Utils\ApiResponse;
 use OroMediaLab\NxCoreBundle\Enum\ApiResponseCode;
 use OroMediaLab\NxCoreBundle\Entity\User;
 use OroMediaLab\NxCoreBundle\Entity\KeyValue;
+use OroMediaLab\NxCoreBundle\Utils\RequestParam;
 
 class UserController extends BaseController
 {
@@ -23,12 +24,12 @@ class UserController extends BaseController
         $entityManager = $doctrine->getManager();
         $postData = $request->request->all();
         $uuid = !empty($postData['uuid']) ? $postData['uuid'] : null;
-        $isEdit = 'nxcore.routes.api_v1_user_update' === $request->get('_route');
+        $isEdit = 'nxcore.routes.api_v1_user_update' === $request->attributes->get('_route');
         $events = array(
             'OnCreated' => false === $isEdit,
             'OnUpdated' => true === $isEdit
         );
-        $user = $request->get('user');
+        $user = RequestParam::get($request, 'user');
         if (!empty($uuid) && true === $isEdit) {
             $user = $doctrine->getRepository(User::class)->findOneBy(['uuid' => $uuid]);
             if (!$user) {
@@ -61,7 +62,7 @@ class UserController extends BaseController
     public function update(Request $request, ManagerRegistry $doctrine): Response
     {
         return $this->forward('nxcore.controller.v1.user_controller::save', [
-            'uuid' => $request->get('uuid'),
+            'uuid' => RequestParam::get($request, 'uuid'),
             '_route' => $request->attributes->get('_route'),
             '_route_params' => $request->attributes->get('_route_params')
         ]);
@@ -83,7 +84,7 @@ class UserController extends BaseController
     public function delete(Request $request, ManagerRegistry $doctrine): ApiResponse
     {
         $entityManager = $doctrine->getManager();
-        $entity = $entityManager->getRepository(User::class)->findOneBy(['uuid' => $request->get('uuid')]);
+        $entity = $entityManager->getRepository(User::class)->findOneBy(['uuid' => RequestParam::get($request, 'uuid')]);
         if (!$entity) {
             return new ApiResponse(ApiResponseCode::NOT_FOUND);
         }

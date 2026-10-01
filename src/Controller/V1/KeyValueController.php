@@ -12,19 +12,20 @@ use OroMediaLab\NxCoreBundle\Entity\KeyValue;
 use OroMediaLab\NxCoreBundle\Entity\User;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\HttpFoundation\Response;
+use OroMediaLab\NxCoreBundle\Utils\RequestParam;
 
 class KeyValueController extends BaseController
 {
     #[ValidateRequest(rules: [
-        'key' => [new Assert\NotBlank(), new Assert\Length(['min' => 1, 'max' => 50])],
-        'value' => [new Assert\NotBlank(), new Assert\Length(['min' => 1, 'max' => 100000])]
+        'key' => [new Assert\NotBlank(), new Assert\Length(min: 1, max: 50)],
+        'value' => [new Assert\NotBlank(), new Assert\Length(min: 1, max: 100000)]
     ])]
     public function save(Request $request, ManagerRegistry $doctrine, #[CurrentUser] ?User $user): ApiResponse
     {
         $entityManager = $doctrine->getManager();
         $postData = $request->request->all();
         $uuid = !empty($postData['uuid']) ? $postData['uuid'] : null;
-        $isEdit = 'nxcore.routes.api_v1_key_value_update' === $request->get('_route');
+        $isEdit = 'nxcore.routes.api_v1_key_value_update' === $request->attributes->get('_route');
         $keyValueEntity = null;
         if (true === $isEdit) {
             $keyValueEntity = $doctrine->getRepository(KeyValue::class)->findOneBy(['uuid' => $uuid]);
@@ -51,8 +52,8 @@ class KeyValueController extends BaseController
 
     #[ValidateRequest(rules: [
         'uuid' => [new Assert\Uuid()],
-        'key' => [new Assert\NotBlank(), new Assert\Length(['min' => 1, 'max' => 50])],
-        'value' => [new Assert\NotBlank(), new Assert\Length(['min' => 1, 'max' => 100000])]
+        'key' => [new Assert\NotBlank(), new Assert\Length(min: 1, max: 50)],
+        'value' => [new Assert\NotBlank(), new Assert\Length(min: 1, max: 100000)]
     ])]
     public function update(Request $request, ManagerRegistry $doctrine,  #[CurrentUser] ?User $user): ApiResponse
     {
@@ -79,7 +80,7 @@ class KeyValueController extends BaseController
     public function delete(Request $request, ManagerRegistry $doctrine): ApiResponse
     {
         $entityManager = $doctrine->getManager();
-        $entity = $entityManager->getRepository(KeyValue::class)->findOneBy(['uuid' => $request->get('uuid')]);
+        $entity = $entityManager->getRepository(KeyValue::class)->findOneBy(['uuid' => RequestParam::get($request, 'uuid')]);
         if (!$entity) {
             return new ApiResponse(ApiResponseCode::NOT_FOUND);
         }

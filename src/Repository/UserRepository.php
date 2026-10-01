@@ -37,7 +37,7 @@ class UserRepository extends ServiceEntityRepository
         if (null !== $enabled) {
             $dql .= ' AND user.enabled = :enabled';
         }
-        $searchForId = strpos($q, '#') === 0;
+        $searchForId = str_starts_with((string) $q, '#');
         if (!empty($q)) {
             if ($searchForId) {
                 $dql .= ' AND (user.id = :keyword)';

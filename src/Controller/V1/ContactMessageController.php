@@ -25,10 +25,10 @@ class ContactMessageController extends BaseController
     }
 
     #[ValidateRequest(rules: [
-        'name' => [new Assert\NotBlank(), new Assert\Length(['min' => 3])],
+        'name' => [new Assert\NotBlank(), new Assert\Length(min: 3)],
         'email_address' => [new Assert\NotBlank(), new Assert\Email()],
-        'contact_number' => [new Assert\Type('integer'), new Assert\Length(['min' => 10, 'max' => 10])],
-        'message' => [new Assert\NotBlank(), new Assert\Length(['min' => 10, 'max' => 5000])]
+        'contact_number' => [new Assert\Type('integer'), new Assert\Length(min: 10, max: 10)],
+        'message' => [new Assert\NotBlank(), new Assert\Length(min: 10, max: 5000)]
     ])]
     public function send(
         Request $request,
