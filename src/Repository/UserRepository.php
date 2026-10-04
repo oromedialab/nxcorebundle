@@ -17,10 +17,11 @@ class UserRepository extends ServiceEntityRepository
 
     public function fetchAll(array $params = array()): ?array
     {
-        $q = !empty($params['filter']['q']) ? $params['filter']['q'] : null;
-        $page = !empty($params['filter']['page']) ? $params['filter']['page'] : 1;
-        $limit = !empty($params['filter']['limit']) ? $params['filter']['limit'] : 30;
-        $role = !empty($params['filter']['role']) ? explode(',', $params['filter']['role']): null;
+        $q = !empty($params['filter']['q']) ? (string) $params['filter']['q'] : null;
+        $page = max(1, (int) ($params['filter']['page'] ?? 1));
+        $limit = max(1, min(100, (int) ($params['filter']['limit'] ?? 30)));
+        // Role names (e.g. ROLE_ADMIN) or role uuids, comma-separated.
+        $role = !empty($params['filter']['role']) ? array_map('trim', explode(',', (string) $params['filter']['role'])) : null;
         $uuid = !empty($params['filter']['uuid']) ? $params['filter']['uuid'] : null;
         $enabled = (!empty($params['filter']['enabled']) && 'null' !== $params['filter']['enabled']) ? filter_var($params['filter']['enabled'], FILTER_VALIDATE_BOOLEAN) : null;
         $keyValueNames = !empty($params['filter']['key_value']) ? explode(',', str_replace(' ', '', $params['filter']['key_value'])) : array();
@@ -31,22 +32,19 @@ class UserRepository extends ServiceEntityRepository
                 user
             FROM
                 OroMediaLab\NxCoreBundle\Entity\User user
+            JOIN
+                user.role role
             WHERE
                 1 = 1
         ';
         if (null !== $enabled) {
             $dql .= ' AND user.enabled = :enabled';
         }
-        $searchForId = str_starts_with((string) $q, '#');
         if (!empty($q)) {
-            if ($searchForId) {
-                $dql .= ' AND (user.id = :keyword)';
-            } else {
-                $dql .= ' AND (user.name LIKE :keyword)';
-            }
+            $dql .= ' AND (user.name LIKE :keyword)';
         }
         if (!empty($role)) {
-            $dql .= ' AND user.role = :role';
+            $dql .= ' AND (role.name IN (:role) OR role.uuid IN (:role))';
         }
         if (null !== $uuid) {
             $dql .= ' AND user.uuid = :uuid';
@@ -54,12 +52,7 @@ class UserRepository extends ServiceEntityRepository
         $dql .= ' ORDER BY user.id DESC';
         $query = $this->getEntityManager()->createQuery($dql);
         if (!empty($q)) {
-            if ($searchForId) {
-                $q = preg_replace('/[^0-9]/', '', $q);
-                $query->setParameter(':keyword', $q);
-            } else {
-                $query->setParameter(':keyword', '%'.$q.'%');
-            }
+            $query->setParameter(':keyword', '%'.addcslashes($q, '%_\\').'%');
         }
         if (null !== $enabled) {
             $query->setParameter(':enabled', $enabled);
@@ -80,7 +73,6 @@ class UserRepository extends ServiceEntityRepository
         foreach ($paginator as $row) {
             $userUuids[] = (string)$row->getUuid();
             $item = [];
-            $item['id'] = $row->getId();
             $item['uuid'] = (string)$row->getUuid();
             $item['name'] = $row->getName();
             $item['email_address'] = $row->getEmailAddress();
@@ -90,7 +82,6 @@ class UserRepository extends ServiceEntityRepository
             $userRole = $row->getRole(false);
             if ($userRole) {
                 $item['role'] = [
-                    'id' => $userRole->getId(),
                     'uuid' => (string)$userRole->getUuid(),
                     'name' => $userRole->getName(),
                     'description' => $userRole->getDescription(),
@@ -104,15 +95,12 @@ class UserRepository extends ServiceEntityRepository
             $items[] = $item;
         }
         if (!empty($keyValueNames)) {
-            $keyValuesFilter = array();
-            $keyValuesFilter['user_uuid'] = $userUuids;
-            if (in_array('all', $keyValueNames)) {
-                $keyValuesFilter['key'] = 'all';
-            } else {
-                $keyValuesFilter['keys'] = implode(',', $keyValueNames);
-            }
+            // Internal lookup: by user uuid, and the names asked for ("all": every one).
             $keyValues = $this->getEntityManager()->getRepository(KeyValue::class)->fetchAll([
-                'filter' => $keyValuesFilter
+                'params' => [
+                    'user_uuid' => $userUuids,
+                    'keys' => implode(',', $keyValueNames),
+                ],
             ]);
             $items = array_map(function($value) use ($keyValues, $keyValueNames) {
                 foreach ($keyValues as $keyValue) {
