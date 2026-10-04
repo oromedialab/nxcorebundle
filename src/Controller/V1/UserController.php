@@ -11,10 +11,23 @@ use OroMediaLab\NxCoreBundle\Utils\ApiResponse;
 use OroMediaLab\NxCoreBundle\Enum\ApiResponseCode;
 use OroMediaLab\NxCoreBundle\Entity\User;
 use OroMediaLab\NxCoreBundle\Entity\KeyValue;
+use OroMediaLab\NxCoreBundle\Entity\Role;
+use OroMediaLab\NxCoreBundle\Attribute\ValidateRequest;
 use OroMediaLab\NxCoreBundle\Utils\RequestParam;
+use Symfony\Component\Validator\Constraints as Assert;
 
 class UserController extends BaseController
 {
+    #[ValidateRequest(rules: [
+        'uuid' => new Assert\Optional([new Assert\Uuid()]),
+        // The user's role, by its uuid; required for a new user.
+        'role_uuid' => new Assert\Optional([new Assert\Uuid()]),
+        'name' => [new Assert\NotBlank(), new Assert\Length(max: 50)],
+        'email_address' => [new Assert\NotBlank(), new Assert\Email(), new Assert\Length(max: 50)],
+        'contact_number' => new Assert\Optional([new Assert\Length(max: 50)]),
+        'password' => new Assert\Optional([new Assert\Type('string')]),
+        'enabled' => new Assert\Optional(),
+    ])]
     public function save(
         Request $request,
         ManagerRegistry $doctrine,
@@ -29,25 +42,43 @@ class UserController extends BaseController
             'OnCreated' => false === $isEdit,
             'OnUpdated' => true === $isEdit
         );
-        $user = RequestParam::get($request, 'user');
-        if (!empty($uuid) && true === $isEdit) {
-            $user = $doctrine->getRepository(User::class)->findOneBy(['uuid' => $uuid]);
+        // A host app may forward a prepared user; never taken from request data.
+        $user = $request->attributes->get('user');
+        $user = $user instanceof User ? $user : null;
+        if (true === $isEdit) {
+            $user = !empty($uuid) ? $doctrine->getRepository(User::class)->findOneBy(['uuid' => $uuid]) : null;
             if (!$user) {
                 return new ApiResponse(ApiResponseCode::NOT_FOUND);
             }
         }
+        $role = null;
+        if (!empty($postData['role_uuid'])) {
+            $role = $doctrine->getRepository(Role::class)->findOneBy(['uuid' => $postData['role_uuid']]);
+            if (!$role) {
+                return new ApiResponse(ApiResponseCode::NOT_FOUND, ['message' => 'Role not found.']);
+            }
+        }
         if (!$user) {
+            if (!$role) {
+                return new ApiResponse(ApiResponseCode::VALIDATION_FAILED, [['field' => 'role_uuid', 'message' => 'This value should not be blank.']]);
+            }
             $user = new User;
-            $user->setRole($postData['role']);
+        }
+        if ($role) {
+            $user->setRole($role);
         }
         $user->setName($postData['name']);
         $user->setEmailAddress($postData['email_address']);
         $user->setUsername($postData['email_address']);
-        $user->setContactNumber($postData['contact_number']);
+        if (isset($postData['contact_number'])) {
+            $user->setContactNumber((string) $postData['contact_number']);
+        }
         if (!empty($postData['password'])) {
             $user->setPassword($passwordHasher->hashPassword($user, $postData['password']));
         }
-        $user->setEnabled($postData['enabled']);
+        if (array_key_exists('enabled', $postData)) {
+            $user->setEnabled(filter_var($postData['enabled'], FILTER_VALIDATE_BOOLEAN));
+        }
         $entityManager->persist($user);
         $entityManager->flush();
         foreach ($events as $eventName => $eventValue) {
@@ -81,6 +112,7 @@ class UserController extends BaseController
         return new ApiResponse(ApiResponseCode::FETCH_SUCCESS, $items);
     }
 
+    #[ValidateRequest(rules: ['uuid' => [new Assert\NotBlank(), new Assert\Uuid()]])]
     public function delete(Request $request, ManagerRegistry $doctrine): ApiResponse
     {
         $entityManager = $doctrine->getManager();
