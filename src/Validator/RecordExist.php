@@ -5,6 +5,12 @@ namespace OroMediaLab\NxCoreBundle\Validator;
 use Symfony\Component\Validator\Attribute\HasNamedArguments;
 use Symfony\Component\Validator\Constraint;
 
+/**
+ * The value names an existing record, looked up by `property`.
+ *
+ * Request data identifies records by uuid only: `property` can never be
+ * the database id (any identifier field; checked again when validating).
+ */
 #[\Attribute]
 class RecordExist extends Constraint
 {
@@ -22,6 +28,9 @@ class RecordExist extends Constraint
         ?array $groups = null,
         mixed $payload = null
     ) {
+        if ('id' === strtolower($property)) {
+            throw new \InvalidArgumentException('RecordExist cannot look records up by their database id; use uuid.');
+        }
         parent::__construct(
             options: [
                 'property' => $property,

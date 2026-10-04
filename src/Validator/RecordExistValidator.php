@@ -5,6 +5,7 @@ namespace OroMediaLab\NxCoreBundle\Validator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
+use Symfony\Component\Validator\Exception\ConstraintDefinitionException;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 class RecordExistValidator extends ConstraintValidator
@@ -20,6 +21,9 @@ class RecordExistValidator extends ConstraintValidator
     {
         if (!$constraint instanceof RecordExist) {
             throw new UnexpectedTypeException($constraint, RecordExist::class);
+        }
+        if ($this->entityManager->getClassMetadata($constraint->getEntityFqcn())->isIdentifier($constraint->getProperty())) {
+            throw new ConstraintDefinitionException(sprintf('RecordExist cannot look up %s by its identifier "%s"; use uuid.', $constraint->getEntityFqcn(), $constraint->getProperty()));
         }
         $recordExist = $this->entityManager->getRepository($constraint->getEntityFqcn())->findOneBy([$constraint->getProperty() => $value]);
         if (!$recordExist) {
