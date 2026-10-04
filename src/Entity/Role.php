@@ -13,6 +13,7 @@ use Knp\DoctrineBehaviors\Model\Timestampable\TimestampableTrait;
 
 #[ORM\Entity]
 #[ORM\Table(name: "role")]
+#[ORM\UniqueConstraint(name: 'uniq_role_uuid', columns: ['uuid'])]
 #[ORM\InheritanceType('SINGLE_TABLE')]
 #[ORM\DiscriminatorColumn(name: 'dtype', type: 'string')]
 #[ORM\DiscriminatorMap(['role' => 'OroMediaLab\NxCoreBundle\Entity\Role'])]

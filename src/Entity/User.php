@@ -15,6 +15,7 @@ use OroMediaLab\NxCoreBundle\Repository\UserRepository;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: "user")]
+#[ORM\UniqueConstraint(name: 'uniq_user_uuid', columns: ['uuid'])]
 #[ORM\InheritanceType('SINGLE_TABLE')]
 class User implements UuidableInterface, TimestampableInterface, PasswordAuthenticatedUserInterface, UserInterface
 {

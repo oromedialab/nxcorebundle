@@ -13,6 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
 use OroMediaLab\NxCoreBundle\Repository\KeyValueRepository;
 
 #[ORM\Entity(repositoryClass: KeyValueRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_key_value_uuid', columns: ['uuid'])]
 class KeyValue implements UuidableInterface, TimestampableInterface
 {
     use UuidableTrait;
