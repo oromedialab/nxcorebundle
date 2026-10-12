@@ -23,7 +23,7 @@ final class S3FileStorage implements FileStorage
     ) {
     }
 
-    public function put(string $key, string $localPath, string $contentType): void
+    public function put(string $key, string $localPath, string $contentType, ?string $contentDisposition = null): void
     {
         $body = fopen($localPath, 'rb');
         if ($body === false) {
@@ -36,6 +36,7 @@ final class S3FileStorage implements FileStorage
                 'Body' => $body,
                 'ContentType' => $contentType,
                 'ACL' => 'public-read',
+                ...(null !== $contentDisposition ? ['ContentDisposition' => $contentDisposition] : []),
             ]);
         } catch (AwsException $e) {
             throw new \RuntimeException('The file could not be stored: ' . $e->getAwsErrorMessage(), 0, $e);
