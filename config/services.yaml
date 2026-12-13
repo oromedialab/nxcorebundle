@@ -30,16 +30,17 @@ services:
         calls:
             - ['setContainer', ['@service_container']]
     # Uploaded files go to an S3-compatible store set by STORAGE_* (MinIO in development).
+    # Typed `string:` so lint:container sees string, not null|string (empty when unset, as the class expects).
     OroMediaLab\NxCoreBundle\Storage\FileStorage:
         class: OroMediaLab\NxCoreBundle\Storage\S3FileStorage
         arguments:
-            $endpoint: '%env(default::STORAGE_ENDPOINT)%'
+            $endpoint: '%env(string:default::STORAGE_ENDPOINT)%'
             $region: '%env(default:nxcore.storage_region:STORAGE_REGION)%'
-            $bucket: '%env(default::STORAGE_BUCKET)%'
-            $key: '%env(default::STORAGE_KEY)%'
-            $secret: '%env(default::STORAGE_SECRET)%'
+            $bucket: '%env(string:default::STORAGE_BUCKET)%'
+            $key: '%env(string:default::STORAGE_KEY)%'
+            $secret: '%env(string:default::STORAGE_SECRET)%'
             $pathStyle: '%env(bool:default:nxcore.storage_path_style:STORAGE_PATH_STYLE)%'
-            $publicUrl: '%env(default::STORAGE_PUBLIC_URL)%'
+            $publicUrl: '%env(string:default::STORAGE_PUBLIC_URL)%'
     nxcore.controller.v1.file_upload_controller:
         class: OroMediaLab\NxCoreBundle\Controller\V1\FileUploadController
         arguments: ['@OroMediaLab\NxCoreBundle\Storage\FileStorage']
